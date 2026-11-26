@@ -26,24 +26,22 @@ To run the project locally, follow these steps:
 
 ### Running the project in Production
 
-For a production environment, you can use Docker Compose to manage the service. Here's an example `docker-compose.yml` configuration:
+For a production environment, you can use Docker Compose to manage the service. Here's an example `compose.yml` configuration:
 
 ```yaml
-version: '3.8'
-
 services:
   premodernonsdagar:
     build:
       context: .
       dockerfile: Dockerfile
     container_name: premodernonsdagar
-    build:
-      context: .
-      dockerfile: Dockerfile
     volumes:
       - ./files:/app/files
     ports:
       - "8080:8080"
+    labels:
+      org.banankungen.hoist.update: "true"
+      org.banankungen.hoist.branch: "main"
 ```
 
 Note: The volume is not strictly necessary, since it re-calculates most of the data on service start. But this might change at some point in the future, so it's safer to keep the data stored non-ephemerally.
@@ -51,11 +49,22 @@ Note: The volume is not strictly necessary, since it re-calculates most of the d
 To run the service in production:
 
 1. Ensure Docker Compose is installed on your system.
-2. Run the following command:
+2. Fetch the input data once with `hoist sync` (see below).
+3. Run the following command:
    ```bash
-   docker-compose up --build -d
+   docker compose up --build -d
    ```
-3. The service will be available at `http://localhost:8080`.
+4. The service will be available at `http://localhost:8080`.
+
+### Syncing data and deploying
+
+Event data and decklists in `input/` are kept out of git and synced through S3 with [hoist](https://github.com/justcallmelarry/hoist), configured in `hoist.toml`. AWS credentials come from the standard AWS chain (env vars, `AWS_PROFILE` or `~/.aws/credentials`).
+
+* After editing files in `input/` locally, run `hoist sync` to upload them.
+* On the server, hoist runs from cron. It pulls new commits, downloads changed input files, and rebuilds the container when either changes:
+  ```cron
+  */5 * * * * $HOME/.local/bin/hoist --prune --log-file $HOME/.local/state/hoist/hoist.log
+  ```
 
 ### Keeping Tailwind up to date
 * Run `npm run tailwind` in a separate terminal while working with the frontend stuff (will be running continously).

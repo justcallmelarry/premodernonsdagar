@@ -1,0 +1,7 @@
+[sync]
+bucket = "lauriv-data"
+prefix = "premodernonsdagar"   # objects are stored as premodernonsdagar/input/...
+region = "eu-north-1"
+profile = "hoist"
+paths = ["input"]
+exclude = [".DS_Store"]
